@@ -1,0 +1,50 @@
+# Entregable 00 — Bitácora Semanal y Registro Ético de Pruebas Controladas
+
+**Proyecto:** Reto 6 — «Credenciales en venta» (Alcaldía de Valle Escondido, dominio `ave.local`)  
+**Asignatura:** Técnicas de Seguridad Informática I (EID1067) | **Grupo:** D-CS-4-1 | **III Cuatrimestre 2026**  
+**Docente:** Juan Pablo Zelayandia | **Fecha de entrega:** `02/12/2026`  
+**Equipo:** Gilberto Wright (Infraestructura Defensiva), Diego Vallarino (Analista SOC), Jeremy Ballesteros (Líder de Respuesta y GRC)
+
+---
+
+## 1. Propósito y Reglas de Enfrentamiento Ético
+
+Esta bitácora registra el avance semanal, las decisiones técnicas, las incidencias resueltas y las 7 pruebas controladas ejecutadas durante el desarrollo del Reto 6, cumpliendo el eje transversal *Reflexionar* del Aprendizaje Basado en Retos (ABR) y el marco ético de la asignatura.
+
+1. Toda prueba ofensiva o emulación MITRE ATT&CK se ejecutó exclusivamente dentro del homelab aislado propio (*Homelab Istmo SOC*), desde `Kali Linux` en `VMnet8 (NAT)` o de forma local controlada en `WIN-SRV22`.
+2. No se realizó ningún escaneo, prueba de credenciales ni envío de correos contra la red institucional del ITSE, equipos de terceros ni servicios en Internet (`GoPhish` operó aislado con `MailHog` sin salida SMTP externa).
+3. Al concluir las pruebas de validación, se deshabilitó la política temporal `WAN_a_LAN` (puertos `445/TCP` y `3389/TCP`) en `FortiGate VM`, se apagó `Kali Linux`, se eliminó la cuenta temporal de emulación (`atomic.backdoor`) y se desbloquearon las cuentas afectadas mediante `Unlock-ADAccount`.
+
+---
+
+## 2. Bitácora Semanal de Avances, Decisiones y Aprendizajes
+
+| Periodo / Sprint | Fase ABR | Actividades y Decisiones Técnicas | Errores Resueltos y Aprendizajes | Responsables |
+| :--- | :--- | :--- | :--- | :--- |
+| **Semana 9 (Sprint 0)**<br>`10/11/2026 – 12/11/2026` | Involucrar | Lectura del caso *Credenciales en venta*, definición de la Pregunta Esencial y asignación de roles. Configuración en VMware Workstation de `VMnet8` (WAN) y `VMnet2` (LAN `10.10.10.0/24` sin DHCP), despliegue de `FortiGate VM` (`port1` `172.16.116.128`, `port2` `10.10.10.1`) y preparación de `UBU-SOC` con `8 GB` de Swap y `vm.max_map_count=262144`. | **Decisión:** Limitar heap de Wazuh Indexer y agregar `8 GB` de Swap para estabilizar Docker.<br>**Aprendizaje:** La licencia de evaluación de FortiGate VM impone un límite estricto de 3 políticas y 3 interfaces, delegando la inspección IDS a Suricata en `UBU-SOC`. | Gilberto Wright, Diego Vallarino, Jeremy Ballesteros |
+| **Semana 10 (Sprint 1)**<br>`13/11/2026 – 18/11/2026` | Investigar | Despliegue en `UBU-SOC` (`10.10.10.20`) mediante Docker Compose de Wazuh `4.9.0` single-node, Suricata `7.0.6` IDS y GLPI + MariaDB. Promoción de `WIN-SRV22` (`10.10.10.10`) a Controlador de Dominio `ave.local` (6 OUs, 4 grupos RBAC, 8 cuentas). Instalación de Sysmon64, Wazuh Agent y GLPI Agent. Postura inicial: **Wazuh SCA `31 %` (`113 Passed / 246 Failed`)**, **CIS-CAT Lite `60.57 %` (`61 %`, `149/246`)** y **Lynis `61 / 100` (`255` pruebas)**. | **Error resuelto:** En Windows Server en español, el motor Wazuh SCA fallaba al interpretar la salida localizada de `net accounts`. Se reconstruyó/estandarizó el DC en inglés (`WIN-SRV22-EN`) y se sincronizó la hora `UTC-5` (`America/Panama`) en todos los nodos para evitar desfases UEBA. | Gilberto Wright, Diego Vallarino |
+| **Semana 11 (Sprint 2)**<br>`19/11/2026 – 22/11/2026` | Actuar | Implementación de `GPO-01` (contraseñas $\ge 14$ caracteres, historial 24), `GPO-02` (bloqueo 5 intentos / 30 min) y `GPO-03` (auditoría avanzada), junto al script `02_Hardening_CIS_AVE.ps1` (SMB Signing, SMBv1 deshabilitado, NTLMv2 nivel 5, `RestrictAnonymous=1`, `RunAsPPL=1`, RDP NLA). Reevaluación **Wazuh SCA: `31 % -> 39 %` (`142 Passed`, `+29` controles)** y `10/10` controles verificados. Auditorías con **PingCastle (`55/100`)** y **Policy Analyzer (`363` ítems)**. Despliegue de `ave_identidad_rules.xml` (`100600–100609`) y Honeytoken `svc.respaldo_ad`. | **Error resuelto:** El tráfico desde Kali (`VMnet8`) hacia `10.10.10.10` salía por el gateway NAT `172.16.116.2` (~210 ms) saltándose el firewall; se detectó con `traceroute` y se corrigió apuntando exclusivamente a las VIPs del FortiGate (`172.16.116.128:445` y `:3389`). | Gilberto Wright, Diego Vallarino |
+| **Semana 12 (Sprint 3)**<br>`22/11/2026 – 24/11/2026` | Actuar | Pruebas controladas: *Password Spraying* con NetExec (`Verano2026!`, bloqueo de `g.frias`), acceso RDP fuera de horario con `xfreerdp3` (`m.solis`), activación de Honeytoken `svc.respaldo_ad` (5 hits Nivel 15) y Atomic Red Team (`T1087.002` y `T1136.002` con `atomic.backdoor`). Confirmación en Wazuh de `100600` (N6), `100601` (N12), `100603`/`100604` (N12), `100605` (N11), `100607` (N15), `100608` (N9), `100609` (N15) y `60115` (N9). Despliegue aislado de **GoPhish + MailHog** (`Simulacro_Phishing_AVE`: **`3 de 3 (muestra piloto n = 3, solo indicativa)`** clics, 0 envío de datos). Adquisición forense con **FTK Imager 8.3.1.6** (`2048 MB`), exportación `.evtx` y sellado SHA-256. | **Decisiones:** Cierre inmediato de `WAN_a_LAN` en FortiGate, apagado de Kali Linux y `Unlock-ADAccount`.<br>**Aprendizaje:** Los **`3 de 3 (muestra piloto n = 3, solo indicativa)`** clics evidencian que el endurecimiento técnico debe complementarse con cápsulas cada 6 meses, mitigación de smishing y MFA TOTP. | Jeremy Ballesteros, Gilberto Wright, Diego Vallarino |
+| **Semana 13 (Sprint 4)**<br>`24/11/2026 – 02/12/2026` | Actuar + Reflexionar | Consolidación del repositorio reproducible `ave-soc-reto6`, sanitización de secretos y eliminación de servicios fuera de alcance, redacción de entregables oficiales (`01` a `08`), programa de concienciación periódico cada 6 meses y preparación de la defensa técnica. | **Reflexión:** El trabajo por frentes aceleró la entrega, y las revisiones cruzadas permitieron que todo el equipo domine tanto la telemetría técnica (FortiGate, AD, Wazuh) como el flujo legal de Ley 81 / ANTAI. | Gilberto Wright, Diego Vallarino, Jeremy Ballesteros |
+
+---
+
+## 3. Registro Ético de Pruebas de Validación Controlada (7 Pruebas)
+
+| # | Fecha / Hora (UTC-5) | Herramienta | Objetivo Controlado | Resultado Esperado | Resultado y Evidencia |
+| :-: | :--- | :--- | :--- | :--- | :--- |
+| **1** | `22/11/2026 17:27` | Prueba local de credenciales sobre señuelo | `svc.respaldo_ad` en `WIN-SRV22-EN` (`10.10.10.10`) | Disparo inmediato de alerta crítica Nivel 15 (regla `100609`, `T1078`/`T1110`) | Exitoso (`5` hits Nivel 15) — [25-wazuh-honeytoken-nivel15-100609.png](evidencias/capturas/25-wazuh-honeytoken-nivel15-100609.png) |
+| **2** | `22/11/2026 ~18:00` | Atomic Red Team (`T1087.002`, `T1136.002`) | Dominio `ave.local` en `WIN-SRV22-EN` | Detectar enumeración, creación `atomic.backdoor` (`100605` N11) e ingreso a `Domain Admins` (`100607` N15) con limpieza | Exitoso — [26-atomic-red-team-t1136-002.png](evidencias/capturas/26-atomic-red-team-t1136-002.png), [27-wazuh-alerta-100605-atomic.png](evidencias/capturas/27-wazuh-alerta-100605-atomic.png), [28-wazuh-alerta-100607-domain-admins.png](evidencias/capturas/28-wazuh-alerta-100607-domain-admins.png) |
+| **3** | `22/11/2026 23:48` | NetExec (`nxc smb`) y `smbclient` desde Kali (`VMnet8`) | FortiGate `VIP-SMB-AD` `172.16.116.128:445` $\to$ `10.10.10.10` | Simular *Password Spraying* (`Verano2026!`) y confirmar alertas `100600`, `100601` (N12) y bloqueo `60115` (`g.frias`) | Exitoso (`STATUS_ACCOUNT_LOCKED_OUT`) — [32-kali-netexec-password-spraying.png](evidencias/capturas/32-kali-netexec-password-spraying.png), [33-kali-netexec-bloqueo-gfrias.png](evidencias/capturas/33-kali-netexec-bloqueo-gfrias.png), [35-wazuh-alerta-100601-60115.png](evidencias/capturas/35-wazuh-alerta-100601-60115.png) |
+| **4** | `23/11/2026 ~00:00` | FreeRDP (`xfreerdp3`) desde Kali (`VMnet8`) | FortiGate `VIP-RDP-AD` `172.16.116.128:3389` $\to$ `10.10.10.10` | Simular acceso RDP válido fuera de horario (`m.solis`) y validar reglas UEBA `100603` (Nivel 12, horario) y `100604` (Nivel 12, IP externa) | Exitoso (`15` hits UEBA) — [36-kali-xfreerdp3-rdp-fuera-horario.png](evidencias/capturas/36-kali-xfreerdp3-rdp-fuera-horario.png), [24-wazuh-ueba-spraying-rdp-100603.png](evidencias/capturas/24-wazuh-ueba-spraying-rdp-100603.png) |
+| **5** | `23/11/2026 ~00:15` | Asignación de privilegios (`soporte.ext`) | `WIN-SRV22-EN` (`10.10.10.10`) | Validar detección de Event ID `4672` mediante regla `100608` (Nivel 9) | Exitoso (`100608` N9) — [30-wazuh-alerta-100608-detalle.png](evidencias/capturas/30-wazuh-alerta-100608-detalle.png), [31-wazuh-eventos-identidad-correlacion.png](evidencias/capturas/31-wazuh-eventos-identidad-correlacion.png) |
+| **6** | `23/11/2026 18:24–18:45` | GoPhish + MailHog (Docker aislado en `UBU-SOC`) | `Funcionarios_Prueba_AVE` (3 cuentas) | Medir clics sin tráfico SMTP externo y mostrar página educativa | Exitoso (**`3 de 3 (muestra piloto n = 3, solo indicativa)`**) — [43-gophish-configuracion-campana.png](evidencias/capturas/43-gophish-configuracion-campana.png) a [48-gophish-metricas-finales-3-de-3.png](evidencias/capturas/48-gophish-metricas-finales-3-de-3.png) |
+| **7** | `23/11/2026 19:28` | Exterro FTK Imager `8.3.1.6` + PowerShell `wevtutil` / `Get-FileHash` | `WIN-SRV22-EN` (`10.10.10.10`) | Capturar RAM (`2048 MB`), logs `.evtx`, snapshots AD/GPO y sellar integridad SHA-256 | Exitoso (`5` artefactos sellados) — [38-dfir-ftk-imager-ram-2gb.png](evidencias/capturas/38-dfir-ftk-imager-ram-2gb.png), [39-dfir-cadena-custodia-sha256.png](evidencias/capturas/39-dfir-cadena-custodia-sha256.png) |
+
+---
+
+## 4. Evidencia de Limpieza y Cierre Post-Prueba
+
+Tras concluir las validaciones de laboratorio, se verificó el desbloqueo de cuentas afectadas (`Search-ADAccount -LockedOut | Unlock-ADAccount`), la exportación de registros `.evtx` y el estado previo de disco (`44.22 GB` libres frente a `2 GB` de RAM) antes de ejecutar FTK Imager:
+
+![Limpieza post-prueba y preparación forense en WIN-SRV22 (Screenshot_19)](evidencias/capturas/37-dfir-limpieza-evtx-snapshots.png)
