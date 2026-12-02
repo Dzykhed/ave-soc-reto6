@@ -1,0 +1,31 @@
+# Variables de entorno locales (secretos)
+.env
+.env.*
+!.env.example
+
+# Evidencias forenses binarias y volcados pesados
+*.mem
+*.raw
+*.lime
+*.evtx
+
+# Certificados, llaves y secretos locales
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+servicios/wazuh/config/wazuh_indexer_ssl_certs/
+
+# Archivos temporales y respaldos de Office / editores
+*.tmp
+~WRL*
+~$*.docx
+*.swp
+*.bak
+
+# Insumos crudos locales (fuera del repositorio publico)
+_insumos/
+
+# Logs en tiempo real generados por contenedores
+servicios/suricata/logs/

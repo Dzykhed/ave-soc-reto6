@@ -1,0 +1,19 @@
+services:
+  wazuh-agent:
+    build: .
+    image: wazuh-agent-local:4.9.0
+    container_name: wazuh-agent
+    hostname: ${WAZUH_AGENT_NAME:-UBU-SOC}
+    environment:
+      - WAZUH_MANAGER=${WAZUH_MANAGER:-wazuh.manager}
+      - WAZUH_AGENT_NAME=${WAZUH_AGENT_NAME:-UBU-SOC}
+    volumes:
+      - ../suricata/logs:/var/log/suricata-ids:ro
+    networks:
+      - red_wazuh_local
+    restart: always
+
+networks:
+  red_wazuh_local:
+    external: true
+    name: wazuh_default
