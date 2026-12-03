@@ -7,6 +7,13 @@ Repositorio técnico y documental del proyecto final **Técnicas de Seguridad In
 - **Fecha oficial de entrega:** `09/12/2026`
 - **Docente:** Juan Pablo Zelayandia
 
+## Contexto del Reto 6
+"Credenciales en venta" en la Alcaldía de Valle Escondido
+Historia. Un periodista local avisa a la alcaldía que en un foro se venden "accesos al sistema municipal".
+Dos días antes, varios funcionarios recibieron un SMS que suplantaba a Recursos Humanos con un enlace
+para "actualizar su planilla". El alcalde teme por los datos personales de los contribuyentes y por la
+obligación de reportar el incidente. Nadie sabe qué cuentas están comprometidas.
+
 > **Pregunta Esencial (ABR):** *¿Cómo detectar que un atacante usa credenciales legítimas, cuando para el sistema "parece un empleado"?*
 >
 > **Respuesta:** Se detecta por su comportamiento, no por su identidad. Aunque la credencial sea válida, un atacante se delata cuando:
