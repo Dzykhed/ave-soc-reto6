@@ -23,7 +23,7 @@ obligación de reportar el incidente. Nadie sabe qué cuentas están comprometid
 > - Toca señuelos: cuentas o archivos trampa que ningún empleado legítimo debería usar.
 >
 > Todo esto se vigila con herramientas de análisis de comportamiento (UEBA) y se correlaciona en un SIEM, aplicando el principio de Zero Trust: nunca confiar, siempre verificar, incluso después de autenticarse.
-
+ 
 ---
 
 ## Equipo y Roles de Liderazgo
