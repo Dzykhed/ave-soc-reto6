@@ -32,7 +32,7 @@ obligación de reportar el incidente. Nadie sabe qué cuentas están comprometid
 | :--- | :--- | :--- |
 | **Gilberto Wright** | Ingeniero de Infraestructura Defensiva | `servicios/fortigate/`, `servicios/windows-ad/`, `servicios/` (Docker), [deploy_soc_ubuntu.sh](deploy_soc_ubuntu.sh) |
 | **Diego Vallarino** | Analista SOC | `servicios/wazuh/` (`100600–100609`), `servicios/suricata/`, `auditoria/` (PingCastle, Policy Analyzer, CIS-CAT, Lynis) |
-| **Jeremy Ballesteros** | Líder de Respuesta y GRC | [BITACORA.md](BITACORA.md), `entregables/` (IRP, Ley 81, Forense, Tabletop), `programa-concienciacion/`, `evidencias/csv/` |
+| **Jeremy Ballesteros** | Líder de Respuesta y GRC | [BITACORA.md](BITACORA.md), `entregables/` (IRP, Ley 81 (2019), Forense, Tabletop), `programa-concienciacion/`, `evidencias/csv/` |
 
 ---
 
